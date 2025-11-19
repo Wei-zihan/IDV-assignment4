@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Method Performance Comparison</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(to right, #2c3e50, #4a6491);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .content {
+            display: flex;
+            flex-direction: column;
+            padding: 25px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .control-label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        select {
+            padding: 8px 15px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            background-color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        select:hover {
+            border-color: #3498db;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            position: relative;
+            min-height: 500px;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .legend-text {
+            font-size: 14px;
+        }
+        
+        .info-panel {
+            background: #e8f4fc;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .info-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        
+        .info-content {
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .bar {
+            transition: all 0.5s ease;
+            cursor: pointer;
+        }
+        
+        .bar:hover {
+            opacity: 0.8;
+            transform: translateY(-2px);
+        }
+        
+        .tooltip {
+            position: absolute;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            border-radius: 6px;
+            pointer-events: none;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+        
+        .axis-label {
+            font-size: 14px;
+            fill: #555;
+            font-weight: 500;
+        }
+        
+        .chart-title {
+            text-align: center;
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .control-group {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Machine Learning Method Performance Comparison</h1>
+            <p class="subtitle">Standard Accuracy vs. Certified Robustness on Multiple Datasets</p>
+        </header>
+        
+        <div class="content">
+            <div class="controls">
+                <div class="control-group">
+                    <span class="control-label">Dataset:</span>
+                    <select id="dataset-selector">
+                        <option value="CIFAR-10">CIFAR-10</option>
+                        <option value="CIFAR-100">CIFAR-100</option>
+                        <option value="SVHN">SVHN</option>
+                        <option value="MNIST">MNIST</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <span class="control-label">Metric:</span>
+                    <select id="metric-selector">
+                        <option value="all">All Metrics</option>
+                        <option value="Standard Accuracy">Standard Accuracy</option>
+                        <option value="Certified Robustness Rate">Certified Robustness Rate</option>
+                        <option value="Certified Robust Accuracy">Certified Robust Accuracy</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <span class="control-label">Sort by:</span>
+                    <select id="sort-selector">
+                        <option value="name">Method Name</option>
+                        <option value="standard">Standard Accuracy</option>
+                        <option value="robustness">Certified Robustness</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title" id="chart-title">Performance on CIFAR-10 Dataset</h3>
+                <div id="chart"></div>
+            </div>
+            
+            <div class="legend" id="legend"></div>
+            
+            <div class="info-panel">
+                <div class="info-title">About this Visualization</div>
+                <div class="info-content">
+                    This chart compares the performance of various machine learning approaches across different datasets. 
+                    <strong>Standard Accuracy</strong> measures performance on clean data, while 
+                    <strong>Certified Robustness</strong> measures resilience to adversarial attacks. 
+                    Use the dropdown menus to explore different datasets and metrics. Hover over bars to see exact values.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data for all datasets
+        const datasetData = {
+            "CIFAR-10": [
+                { name: "ERM", standard: 94.85, robustness: 1.25, robustAccuracy: 1.25 },
+                { name: "DA", standard: 94.21, robustness: 81.08, robustAccuracy: 76.07 },
+                { name: "PGDT", standard: 84.38, robustness: 87.07, robustAccuracy: 82.90 },
+                { name: "TRADES", standard: 80.42, robustness: 88.54, robustAccuracy: 78.80 },
+                { name: "MART", standard: 81.54, robustness: 78.90, robustAccuracy: 72.21 },
+                { name: "RS", standard: 89.45, robustness: 90.00, robustAccuracy: 87.98 },
+                { name: "IBP", standard: 48.40, robustness: 54.70, robustAccuracy: 40.00 },
+                { name: "PRL", standard: 93.82, robustness: 90.71, robustAccuracy: 90.63 },
+                { name: "TandT", standard: 94.23, robustness: 95.08, robustAccuracy: 91.75 }
+            ],
+            "CIFAR-100": [
+                { name: "ERM", standard: 81.03, robustness: 9.28, robustAccuracy: 4.52 },
+                { name: "DA", standard: 78.27, robustness: 15.04, robustAccuracy: 6.15 },
+                { name: "PGDT", standard: 64.35, robustness: 57.07, robustAccuracy: 32.93 },
+                { name: "TRADES", standard: 62.55, robustness: 59.27, robustAccuracy: 38.85 },
+                { name: "MART", standard: 63.68, robustness: 58.79, robustAccuracy: 49.37 },
+                { name: "RS", standard: 56.87, robustness: 60.38, robustAccuracy: 47.50 },
+                { name: "IBP", standard: 39.45, robustness: 49.34, robustAccuracy: 29.20 },
+                { name: "PRL", standard: 64.89, robustness: 56.71, robustAccuracy: 50.77 },
+                { name: "TandT", standard: 65.56, robustness: 62.05, robustAccuracy: 52.07 }
+            ],
+            "SVHN": [
+                { name: "ERM", standard: 94.44, robustness: 52.72, robustAccuracy: 51.04 },
+                { name: "DA", standard: 94.69, robustness: 82.08, robustAccuracy: 82.01 },
+                { name: "PGDT", standard: 91.19, robustness: 87.89, robustAccuracy: 86.68 },
+                { name: "TRADES", standard: 86.16, robustness: 87.89, robustAccuracy: 84.76 },
+                { name: "MART", standard: 90.20, robustness: 85.23, robustAccuracy: 78.82 },
+                { name: "RS", standard: 88.35, robustness: 76.29, robustAccuracy: 70.64 },
+                { name: "IBP", standard: 73.09, robustness: 61.94, robustAccuracy: 57.26 },
+                { name: "PRL", standard: 92.00, robustness: 93.11, robustAccuracy: 91.07 },
+                { name: "TandT", standard: 94.79, robustness: 93.15, robustAccuracy: 92.81 }
+            ],
+            "MNIST": [
+                { name: "ERM", standard: 99.37, robustness: 26.01, robustAccuracy: 24.96 },
+                { name: "DA", standard: 99.42, robustness: 85.23, robustAccuracy: 84.12 },
+                { name: "PGDT", standard: 99.16, robustness: 94.65, robustAccuracy: 94.63 },
+                { name: "TRADES", standard: 99.10, robustness: 94.76, robustAccuracy: 94.61 },
+                { name: "MART", standard: 98.94, robustness: 94.13, robustAccuracy: 94.09 },
+                { name: "RS", standard: 97.16, robustness: 87.15, robustAccuracy: 86.29 },
+                { name: "IBP", standard: 97.78, robustness: 89.18, robustAccuracy: 88.51 },
+                { name: "PRL", standard: 99.32, robustness: 96.03, robustAccuracy: 95.01 },
+                { name: "TandT", standard: 99.32, robustness: 97.80, robustAccuracy: 96.80 }
+            ]
+        };
+
+        // Color scheme
+        const colors = {
+            "Standard Accuracy": "#3498db",
+            "Certified Robustness Rate": "#e74c3c", 
+            "Certified Robust Accuracy": "#2ecc71"
+        };
+
+        // Chart dimensions
+        const margin = { top: 60, right: 30, bottom: 100, left: 70 };
+        const width = 900 - margin.left - margin.right;
+        const height = 500 - margin.top - margin.bottom;
+
+        // Create SVG
+        const svg = d3.select("#chart")
+            .append("svg")
+            .attr("width", "100%")
+            .attr("height", "100%")
+            .attr("viewBox", `0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`)
+            .append("g")
+            .attr("transform", `translate(${margin.left},${margin.top})`);
+
+        // Create tooltip
+        const tooltip = d3.select("body")
+            .append("div")
+            .attr("class", "tooltip");
+
+        // Initialize chart
+        drawChart("CIFAR-10", "all", "name");
+
+        // Add interactivity
+        d3.select("#dataset-selector").on("change", function() {
+            const dataset = this.value;
+            const metric = d3.select("#metric-selector").property("value");
+            const sortBy = d3.select("#sort-selector").property("value");
+            drawChart(dataset, metric, sortBy);
+        });
+
+        d3.select("#metric-selector").on("change", function() {
+            const dataset = d3.select("#dataset-selector").property("value");
+            const metric = this.value;
+            const sortBy = d3.select("#sort-selector").property("value");
+            drawChart(dataset, metric, sortBy);
+        });
+
+        d3.select("#sort-selector").on("change", function() {
+            const dataset = d3.select("#dataset-selector").property("value");
+            const metric = d3.select("#metric-selector").property("value");
+            const sortBy = this.value;
+            drawChart(dataset, metric, sortBy);
+        });
+
+        // Draw chart function
+        function drawChart(dataset, metric, sortBy) {
+            // Update chart title
+            d3.select("#chart-title").text(`Performance on ${dataset} Dataset`);
+            
+            // Get data for selected dataset
+            let methods = [...datasetData[dataset]];
+            
+            // Sort data
+            if (sortBy === "standard") {
+                methods.sort((a, b) => b.standard - a.standard);
+            } else if (sortBy === "robustness") {
+                methods.sort((a, b) => b.robustness - a.robustness);
+            } else {
+                methods.sort((a, b) => a.name.localeCompare(b.name));
+            }
+            
+            // Clear existing content
+            svg.selectAll("*").remove();
+
+            // Prepare data
+            let dataToPlot;
+            if (metric === "all") {
+                // Prepare data for all metrics
+                dataToPlot = [];
+                methods.forEach(method => {
+                    dataToPlot.push(
+                        { method: method.name, metric: "Standard Accuracy", value: method.standard },
+                        { method: method.name, metric: "Certified Robustness Rate", value: method.robustness },
+                        { method: method.name, metric: "Certified Robust Accuracy", value: method.robustAccuracy }
+                    );
+                });
+            } else {
+                // Prepare data for single metric
+                dataToPlot = methods.map(method => ({
+                    method: method.name,
+                    metric: metric,
+                    value: method[metric === "Standard Accuracy" ? "standard" : 
+                                 metric === "Certified Robustness Rate" ? "robustness" : "robustAccuracy"]
+                }));
+            }
+
+            // X-axis scale
+            const x0 = d3.scaleBand()
+                .domain(methods.map(d => d.name))
+                .range([0, width])
+                .padding(0.2);
+
+            // Inner scale (when showing all metrics)
+            const x1 = d3.scaleBand()
+                .domain(metric === "all" ? ["Standard Accuracy", "Certified Robustness Rate", "Certified Robust Accuracy"] : [metric])
+                .range([0, x0.bandwidth()])
+                .padding(0.05);
+
+            // Y-axis scale
+            const y = d3.scaleLinear()
+                .domain([0, d3.max(dataToPlot, d => d.value) * 1.1])
+                .range([height, 0]);
+
+            // Add X-axis
+            svg.append("g")
+                .attr("transform", `translate(0,${height})`)
+                .call(d3.axisBottom(x0))
+                .selectAll("text")
+                .attr("transform", "rotate(-45)")
+                .style("text-anchor", "end")
+                .attr("dx", "-.8em")
+                .attr("dy", ".15em")
+                .style("font-size", "12px");
+
+            // Add Y-axis
+            svg.append("g")
+                .call(d3.axisLeft(y).ticks(10).tickFormat(d => `${d}%`))
+                .append("text")
+                .attr("class", "axis-label")
+                .attr("transform", "rotate(-90)")
+                .attr("y", -50)
+                .attr("x", -height / 2)
+                .attr("dy", "0.71em")
+                .style("text-anchor", "middle")
+                .text("Percentage (%)");
+
+            // Add bars
+            const bars = svg.selectAll(".bar")
+                .data(dataToPlot)
+                .enter()
+                .append("rect")
+                .attr("class", "bar")
+                .attr("x", d => x0(d.method) + (metric === "all" ? x1(d.metric) : 0))
+                .attr("y", height) // Start at bottom
+                .attr("width", metric === "all" ? x1.bandwidth() : x0.bandwidth())
+                .attr("height", 0) // Start with height 0
+                .attr("fill", d => colors[d.metric])
+                .on("mouseover", function(event, d) {
+                    tooltip
+                        .style("opacity", 1)
+                        .html(`${d.method}<br>${d.metric}: ${d.value.toFixed(2)}%`)
+                        .style("left", (event.pageX + 10) + "px")
+                        .style("top", (event.pageY - 28) + "px");
+                    
+                    // Highlight current bar
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .attr("opacity", 0.8);
+                })
+                .on("mouseout", function() {
+                    tooltip.style("opacity", 0);
+                    
+                    // Restore bar opacity
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .attr("opacity", 1);
+                });
+
+            // Add animation: bars rising from bottom
+            bars.transition()
+                .duration(800)
+                .delay((d, i) => i * 50)
+                .attr("y", d => y(d.value))
+                .attr("height", d => height - y(d.value));
+
+            // Update legend
+            updateLegend(metric);
+        }
+
+        // Update legend function
+        function updateLegend(metric) {
+            const legend = d3.select("#legend");
+            legend.html(""); // Clear existing legend
+            
+            const metricsToShow = metric === "all" 
+                ? ["Standard Accuracy", "Certified Robustness Rate", "Certified Robust Accuracy"] 
+                : [metric];
+            
+            metricsToShow.forEach(metricName => {
+                const item = legend.append("div")
+                    .attr("class", "legend-item");
+                
+                item.append("div")
+                    .attr("class", "legend-color")
+                    .style("background-color", colors[metricName]);
+                
+                item.append("span")
+                    .attr("class", "legend-text")
+                    .text(metricName);
+            });
+        }
+    </script>
+</body>
+</html>
